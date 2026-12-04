@@ -1,3 +1,5 @@
+use crate::meridian_prime::CryptoError;
+
 /// Преобразует срез сырых байтов (`&[u8]`) в шестнадцатеричную строку нижнего регистра (`String`).
 /// Каждый входной байт (8 бит) разбивается на два полубайта (ниббла по 4 бита)
 /// и превращается в 2 ASCII-символа.
@@ -26,24 +28,24 @@ pub fn bytes_to_hex(bytes: &[u8]) -> String {
 
 /// Вспомогательная функция: превращает один ASCII-символ шестнадцатеричной системы
 /// в его числовое значение `0..=15`.
-fn decode_nibble(b: u8) -> Result<u8, &'static str> {
+fn decode_nibble(b: u8) -> Result<u8, CryptoError> {
     // В таблице ASCII цифры и буквы идут подряд без разрывов,
     // поэтому вычитание кода первого символа диапазона даёт порядковый номер от нуля.
     match b {
         b'0'..=b'9' => Ok(b - b'0'),      // '0' (48) -> 0 ... '9' (57) -> 9
         b'a'..=b'f' => Ok(b - b'a' + 10), // 'a' (97) -> 10 ... 'f' (102) -> 15
         b'A'..=b'F' => Ok(b - b'A' + 10), // 'A' (65) -> 10 ... 'F' (70) -> 15
-        _ => Err("Недопустимый hex-символ"),
+        _ => Err(CryptoError::InvalidHexChar(b)),
     }
 }
 
 /// Декодирует шестнадцатеричную строку (`&str`) обратно в вектор сырых байтов (`Vec<u8>`).
 /// Поддерживает как строчные (`a-f`), так и заглавные (`A-F`) буквы.
 #[allow(clippy::all)]
-pub fn hex_to_bytes(hex: &str) -> Result<Vec<u8>, &'static str> {
+pub fn hex_to_bytes(hex: &str) -> Result<Vec<u8>, CryptoError> {
     // Каждые 2 символа строки кодируют ровно 1 байт, поэтому длина обязана быть чётной.
     if hex.len() % 2 != 0 {
-        return Err("Длина hex-строки должна быть чётной");
+        return Err(CryptoError::InvalidHexLength);
     }
 
     let mut bytes = Vec::with_capacity(hex.len() / 2);
@@ -64,10 +66,10 @@ pub fn hex_to_bytes(hex: &str) -> Result<Vec<u8>, &'static str> {
 /// Потоковый шифр XOR (исключающее ИЛИ).
 /// Побайтово накладывает `key` на `data`. Если ключ короче данных — он циклически повторяется.
 /// Операция полностью симметрична: повторный вызов с тем же ключом расшифровывает данные.
-pub fn xor_stream(data: &[u8], key: &[u8]) -> Result<Vec<u8>, &'static str> {
+pub fn xor_stream(data: &[u8], key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     // Защита от пустого ключа (иначе ниже произойдёт деление на ноль `% 0` и паника).
     if key.is_empty() {
-        return Err("Ключ шифрования не может быть пустым");
+        return Err(CryptoError::EmptyKey);
     }
 
     let mut stream = Vec::with_capacity(data.len());

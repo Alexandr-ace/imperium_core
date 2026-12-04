@@ -5,6 +5,7 @@
 //! - Байт 1: код приказа (`0x01` — March, `0x02` — Fire, `0x03` — Regroup).
 //! - Байты 2 и 3: длина полезной нагрузки в сетевом порядке Big-Endian (`u16`).
 //! - Байты 4..: сама полезная нагрузка (`payload`), на которую мы просто смотрим по ссылке.
+use crate::meridian_prime::CryptoError;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
@@ -20,16 +21,19 @@ pub struct Packet<'a> {
     pub payload: &'a [u8],
 }
 
-pub fn parse_packet(raw: &[u8]) -> Result<Packet<'_>, &'static str> {
+pub fn parse_packet(raw: &[u8]) -> Result<Packet<'_>, CryptoError> {
     // 1. Проверяем, что в конверте есть хотя бы 4 байта заголовка (накладной),
     // иначе обращение по индексам raw[0..4] приведёт к панике.
     if raw.len() < 4 {
-        return Err("Длина меньше 4 байт");
+        return Err(CryptoError::PacketTooShort {
+            actual: raw.len(),
+            min: 4,
+        });
     }
 
     // 2. Проверяем версию протокола (первый байт заголовка).
     if raw[0] != 1 {
-        return Err("Первый байт должен быть равен единице");
+        return Err(CryptoError::UnsupportedVersion(raw[0]));
     }
 
     // 3. Расшифровываем код приказа (второй байт заголовка).
@@ -37,7 +41,7 @@ pub fn parse_packet(raw: &[u8]) -> Result<Packet<'_>, &'static str> {
         0x01 => Command::March,
         0x02 => Command::Fire,
         0x03 => Command::Regroup,
-        _ => return Err("Не является вариантом перечисления Command"),
+        _ => return Err(CryptoError::UnknownCommand(raw[1])),
     };
 
     // 4. Читаем 2 байта заявленной длины груза (байты 2 и 3).
@@ -45,14 +49,20 @@ pub fn parse_packet(raw: &[u8]) -> Result<Packet<'_>, &'static str> {
     // затем склеиваем из него число u16 в порядке Big-Endian и расширяем до usize.
     let len_bytes: [u8; 2] = raw[2..4]
         .try_into()
-        .map_err(|_| "Не удалось прочитать длину пакета")?;
+        .map_err(|_| CryptoError::PacketTooShort {
+            actual: raw.len(),
+            min: 4,
+        })?;
     let expected_len = u16::from_be_bytes(len_bytes) as usize;
 
     // 5. Берём срез груза с 5-го байта (индекс 4) до самого конца без копирования памяти
     // и сверяем его фактическую длину с заявленной в заголовке.
     let payload = &raw[4..];
     if payload.len() != expected_len {
-        return Err("Несовпадение длины полезной нагрузки");
+        return Err(CryptoError::PayloadLengthMismatch {
+            expected: expected_len,
+            actual: payload.len(),
+        });
     }
 
     // 6. Возвращаем готовую структуру со ссылкой на груз внутри исходного буфера.
