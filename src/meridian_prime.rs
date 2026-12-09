@@ -28,6 +28,11 @@ pub enum CryptoError {
         actual: usize,
         min: usize,
     },
+    /// Пришедший пакет слишком длинный.
+    PacketTooLong {
+        actual: usize,
+        max: usize,
+    },
     /// Длина полезной нагрузки в пакете не совпадает с длиной, заявленной в 2-байтовом поле заголовка.
     PayloadLengthMismatch {
         expected: usize,
@@ -49,6 +54,9 @@ impl std::fmt::Display for CryptoError {
             Self::UnknownCommand(byte) => write!(f, "Неизвестная команда: {}", byte),
             Self::PacketTooShort { actual, min } => {
                 write!(f, "Пакет короче минимума: {} меньше {}", actual, min)
+            }
+            Self::PacketTooLong { actual, max } => {
+                write!(f, "Пакет длиннее максимума: {} больше {}", actual, max)
             }
             Self::PayloadLengthMismatch { expected, actual } => {
                 write!(

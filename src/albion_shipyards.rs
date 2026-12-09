@@ -1,17 +1,26 @@
-//! Модуль парсинга сетевых пакетов без копирования памяти (Zero-Copy).
-//!
-//! Формат входящего пакета (`raw: &[u8]`):
-//! - Байт 0: версия протокола (строго `1`).
-//! - Байт 1: код приказа (`0x01` — March, `0x02` — Fire, `0x03` — Regroup).
-//! - Байты 2 и 3: длина полезной нагрузки в сетевом порядке Big-Endian (`u16`).
-//! - Байты 4..: сама полезная нагрузка (`payload`), на которую мы просто смотрим по ссылке.
+// Модуль парсинга сетевых пакетов без копирования памяти (Zero-Copy).
+//
+// Формат входящего пакета (`raw: &[u8]`):
+// - Байт 0: версия протокола (строго `1`).
+// - Байт 1: код приказа (`0x01` — March, `0x02` — Fire, `0x03` — Regroup).
+// - Байты 2 и 3: длина полезной нагрузки в сетевом порядке Big-Endian (`u16`).
+// - Байты 4..: сама полезная нагрузка (`payload`), на которую мы просто смотрим по ссылке.
 use crate::meridian_prime::CryptoError;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Command {
     March,
     Fire,
     Regroup,
+}
+impl Command {
+    pub fn to_byte(&self) -> u8 {
+        match self {
+            Command::March => 0x01,
+            Command::Fire => 0x02,
+            Command::Regroup => 0x03,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
