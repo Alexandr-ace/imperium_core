@@ -221,6 +221,7 @@ mod tests {
     use super::*;
     use crate::albion_shipyards::Command;
     use crate::atlantic_proving_ground::SecurePipeline;
+    use crate::caucasus_citadels::Event;
 
     #[test]
     fn test_quarter_round_rfc8439() {
@@ -268,6 +269,27 @@ mod tests {
             SecurePipeline::new(ArxStreamCipher::new(SecretKey::new(key_bytes), nonce));
         let mut receiver =
             SecurePipeline::new(ArxStreamCipher::new(SecretKey::new(key_bytes), nonce));
+
+        // Переводим обе сессии из Init в Active через рукопожатие.
+        sender
+            .transition(Event::StartHandshake(1))
+            .expect("sender StartHandshake failed");
+        sender
+            .transition(Event::CompleteHandshake {
+                expected_nonce: 1,
+                key: [key_bytes[0], key_bytes[1], key_bytes[2], key_bytes[3]],
+            })
+            .expect("sender CompleteHandshake failed");
+
+        receiver
+            .transition(Event::StartHandshake(1))
+            .expect("sender StartHandshake failed");
+        receiver
+            .transition(Event::CompleteHandshake {
+                expected_nonce: 1,
+                key: [key_bytes[0], key_bytes[1], key_bytes[2], key_bytes[3]],
+            })
+            .expect("receiver CompleteHandshake failed");
 
         let sealed = sender
             .seal_message(Command::March, message)

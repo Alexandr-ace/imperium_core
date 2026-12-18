@@ -19,6 +19,8 @@ pub enum CryptoError {
     InvalidPadding,
     /// Передано нулевое количество потоков для параллельного поиска.
     InvalidThreadCount,
+    /// Ошибка аутентификации пакета
+    AuthenticationFailed,
     /// В HEX-строке встретился символ вне `0-9`, `a-f`, `A-F`. Хранит сам сбойный ASCII-байт.
     InvalidHexChar(u8),
     /// Первый байт заголовка не совпадает с поддерживаемой версией протокола (`0x01`).
@@ -52,6 +54,7 @@ impl std::fmt::Display for CryptoError {
             Self::InvalidSessionState => write!(f, "Недопустимое состояние сессии"),
             Self::InvalidPadding => write!(f, "Недопустимое наполнение"),
             Self::InvalidThreadCount => write!(f, "Количество потоков должно быть больше нуля"),
+            Self::AuthenticationFailed => write!(f, "Ошибка аутентификации пакета"),
             Self::InvalidHexChar(byte) => write!(f, "Недопустимый HEX-символ: {}", byte),
             Self::UnsupportedVersion(byte) => write!(f, "Неподдерживаемая версия: {}", byte),
             Self::UnknownCommand(byte) => write!(f, "Неизвестная команда: {}", byte),

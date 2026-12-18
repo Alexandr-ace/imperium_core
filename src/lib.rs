@@ -3,6 +3,7 @@ pub mod antarctic_cryo_vault;
 pub mod atlantic_proving_ground;
 pub mod bunker_ural;
 pub mod caucasus_citadels;
+pub mod equator_space_elevator;
 pub mod gibraltar_hub;
 pub mod himalayan_peak;
 pub mod meridian_prime;
